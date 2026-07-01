@@ -1,0 +1,947 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Judge Agent — 多模态实时对话质量评测与数据回流系统</title>
+<style>
+:root{
+  --bg:#f5f5f7;--s1:rgba(255,255,255,.72);--s2:rgba(255,255,255,.55);--bd:rgba(0,0,0,.07);
+  --tx:#2c3440;--mt:#6e7888;
+  --bl:#3b82f6;--gn:#22c55e;--pp:#a855f7;--or:#f97316;--rd:#ef4444;--yl:#eab308;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Segoe UI",Helvetica,Arial,sans-serif;background:var(--bg);color:var(--tx);line-height:1.7}
+
+.hero{background:linear-gradient(160deg,#f5f5f7 0%,#eef0f8 40%,#f0eef6 70%,#f5f5f7 100%);border-bottom:1px solid var(--bd);padding:56px 36px 48px;text-align:center}
+.hero h1{font-size:2.4em;font-weight:800;background:linear-gradient(135deg,#4a7cf7,#b07cf7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:12px;letter-spacing:-.02em}
+.hero .sub{color:var(--mt);font-size:1.06em;max-width:760px;margin:0 auto;line-height:1.8}
+.hero .tags{margin-top:20px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.tag{display:inline-block;padding:5px 16px;border-radius:20px;font-size:.82em;font-weight:600;border:1px solid;backdrop-filter:blur(8px)}
+.tag-b{color:var(--bl);border-color:rgba(59,130,246,.25);background:rgba(59,130,246,.08)}
+.tag-g{color:#16a34a;border-color:rgba(34,197,94,.25);background:rgba(34,197,94,.08)}
+.tag-p{color:var(--pp);border-color:rgba(168,85,247,.25);background:rgba(168,85,247,.08)}
+.tag-o{color:#ea580c;border-color:rgba(249,115,22,.25);background:rgba(249,115,22,.08)}
+
+.wrap{max-width:1160px;margin:0 auto;padding:40px 28px 80px}
+
+nav.toc{background:rgba(255,255,255,.78);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);border:1px solid rgba(255,255,255,.6);border-radius:16px;padding:24px 28px;margin-bottom:44px;position:sticky;top:12px;z-index:50;box-shadow:0 2px 20px rgba(0,0,0,.05),0 0 0 1px rgba(0,0,0,.03)}
+nav.toc h2{font-size:1.05em;color:var(--bl);margin-bottom:10px}
+nav.toc ol{padding-left:20px;display:flex;flex-wrap:wrap;gap:6px 28px}
+nav.toc li{margin-bottom:2px}
+nav.toc a{color:var(--tx);text-decoration:none;font-size:.95em}
+nav.toc a:hover{color:var(--bl)}
+
+h2.sec{font-size:1.62em;font-weight:700;margin:56px 0 22px;padding-bottom:10px;border-bottom:2px solid rgba(0,0,0,.06);scroll-margin-top:90px}
+h2.sec .n{display:inline-block;width:42px;height:42px;line-height:42px;text-align:center;border-radius:12px;background:linear-gradient(135deg,#4a7cf7,#b07cf7);color:#fff;font-size:.78em;font-weight:800;margin-right:12px;vertical-align:middle;box-shadow:0 2px 8px rgba(74,124,247,.25)}
+h3{font-size:1.16em;font-weight:600;margin:32px 0 12px;color:#1a8a4a}
+h4{font-size:1em;font-weight:700;margin:14px 0 6px;color:var(--bl)}
+p{margin-bottom:12px}
+.lead{font-size:1.03em;color:var(--mt);margin-bottom:16px;line-height:1.8}
+code{background:rgba(0,0,0,.04);padding:2px 7px;border-radius:6px;font-size:.87em;font-family:"SF Mono","Fira Code",monospace;color:#c2410c;border:1px solid rgba(0,0,0,.05)}
+pre{background:rgba(255,255,255,.65);backdrop-filter:blur(8px);border:1px solid var(--bd);border-radius:12px;padding:14px 18px;overflow-x:auto;font-size:.83em;line-height:1.55;margin:10px 0;font-family:"SF Mono","Fira Code",monospace}
+table{width:100%;border-collapse:collapse;margin:12px 0;font-size:.9em}
+th{background:rgba(255,255,255,.7);text-align:left;padding:9px 13px;border:1px solid var(--bd);color:var(--bl);font-weight:600}
+td{padding:8px 13px;border:1px solid var(--bd);vertical-align:top;background:rgba(255,255,255,.4)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+.three-col{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin:16px 0}
+.sep{height:1px;background:linear-gradient(90deg,transparent,rgba(0,0,0,.08),transparent);margin:48px 0}
+.hl{color:var(--bl);font-weight:600}.hl-g{color:#16a34a;font-weight:600}.hl-p{color:var(--pp);font-weight:600}.hl-o{color:#ea580c;font-weight:600}.hl-r{color:var(--rd);font-weight:600}
+.tier{display:inline-block;padding:2px 10px;border-radius:6px;font-size:.77em;font-weight:600;margin-right:4px}
+.t0{background:rgba(34,197,94,.1);color:#16a34a}.t1{background:rgba(59,130,246,.1);color:var(--bl)}.t2{background:rgba(168,85,247,.1);color:var(--pp)}
+ul.clean{padding-left:20px}ul.clean li{margin-bottom:5px}
+
+.card{background:rgba(255,255,255,.7);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.6);border-radius:14px;padding:20px 24px;margin:16px 0;border-left:4px solid var(--bl);box-shadow:0 1px 8px rgba(0,0,0,.04),0 0 0 1px rgba(0,0,0,.02)}
+.card-g{border-left-color:var(--gn)}.card-p{border-left-color:var(--pp)}.card-o{border-left-color:var(--or)}.card-r{border-left-color:var(--rd)}
+.card .ct{font-weight:700;font-size:1.03em;margin-bottom:6px}
+.goal-card{background:rgba(255,255,255,.7);backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.6);border-radius:14px;padding:20px 22px;border-top:3px solid var(--bl);box-shadow:0 1px 8px rgba(0,0,0,.04)}
+.goal-card .ic{font-size:1.6em;margin-bottom:6px}
+.goal-card .gt{font-weight:700;font-size:1.02em;margin-bottom:4px}
+.goal-card .gd{font-size:.9em;color:var(--mt)}
+
+.svg-wrap{background:rgba(255,255,255,.6);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border:1px solid rgba(255,255,255,.5);border-radius:16px;padding:24px;margin:20px 0;overflow-x:auto;position:relative;box-shadow:0 2px 16px rgba(0,0,0,.04),inset 0 1px 0 rgba(255,255,255,.8)}
+.svg-wrap svg{display:block;margin:0 auto}
+.node rect,.node ellipse,.node polygon{stroke-width:2;cursor:pointer;transition:filter .25s,stroke-width .25s}
+.node:hover rect,.node:hover ellipse,.node:hover polygon{filter:brightness(1.08) drop-shadow(0 2px 8px rgba(59,130,246,.2));stroke-width:3}
+.node text{pointer-events:none;font-family:-apple-system,"SF Pro Display",sans-serif;fill:var(--tx)}
+.edge{stroke:#b8c0cc;stroke-width:2;fill:none;marker-end:url(#arrow)}
+.edge-hl{stroke:var(--bl);stroke-width:2.5;fill:none;marker-end:url(#arrow-hl)}
+.edge-loop{stroke:var(--or);stroke-width:2;fill:none;stroke-dasharray:8 4;marker-end:url(#arrow-or)}
+.edge-anim{stroke:var(--gn);stroke-width:2.5;fill:none;stroke-dasharray:10 6;marker-end:url(#arrow-gn);animation:dashFlow 1.2s linear infinite}
+@keyframes dashFlow{to{stroke-dashoffset:-32}}
+
+.svg-tooltip{position:absolute;background:rgba(255,255,255,.92);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border:1px solid rgba(0,0,0,.08);border-radius:12px;padding:12px 16px;font-size:.86em;line-height:1.6;max-width:340px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:100;box-shadow:0 4px 24px rgba(0,0,0,.08)}
+.svg-tooltip.show{opacity:1;pointer-events:auto}
+.svg-tooltip .tt-title{color:var(--bl);font-weight:700;margin-bottom:4px;font-size:.95em}
+
+.detail-panel{max-height:0;overflow:hidden;transition:max-height .4s ease,padding .3s ease;padding:0 18px;background:rgba(255,255,255,.65);backdrop-filter:blur(12px);border-radius:0 0 14px 14px;margin-top:-2px;border:1px solid var(--bd);border-top:0}
+.detail-panel.open{max-height:700px;padding:16px 18px}
+
+.phase-pills{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.pill{padding:7px 18px;border-radius:20px;font-size:.84em;font-weight:600;border:1px solid rgba(0,0,0,.08);cursor:pointer;transition:all .3s;background:rgba(255,255,255,.7);backdrop-filter:blur(8px)}
+.pill:hover{transform:translateY(-2px);box-shadow:0 4px 12px rgba(0,0,0,.06)}
+.pill.active{box-shadow:0 2px 14px rgba(59,130,246,.18);border-color:rgba(59,130,246,.3)}
+
+.footer{text-align:center;padding:36px;color:var(--mt);font-size:.83em;border-top:1px solid rgba(0,0,0,.05);margin-top:56px}
+
+@media(max-width:768px){
+  .two-col,.three-col{grid-template-columns:1fr}
+  .wrap{padding:16px 14px 60px}
+  .hero{padding:32px 16px}
+  .hero h1{font-size:1.5em}
+  nav.toc{position:static}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ HERO ============ -->
+<div class="hero">
+  <h1>Judge Agent</h1>
+  <p class="sub">面向千问多模态实时对话场景的<strong>自动化质量评测</strong>与<strong>数据回流系统</strong>：从原始对话采集，到五步漏斗评测、extreme bad case 再生、精选数据集健康管理，构建一条可持续进化的数据飞轮</p>
+  <div class="tags">
+    <span class="tag tag-b">五步漏斗评测</span>
+    <span class="tag tag-g">确定性流程骨架</span>
+    <span class="tag tag-p">自适应评估循环</span>
+    <span class="tag tag-o">跨 run 进化式记忆</span>
+  </div>
+</div>
+
+<div class="wrap">
+
+<!-- ============================================================ -->
+<!-- S1: BACKGROUND + GOALS + FUNNEL + DAG -->
+<!-- ============================================================ -->
+<h2 class="sec" id="s1"><span class="n">01</span>背景与目标</h2>
+<p class="lead">千问多模态实时对话产品每天产生海量语音/视频会话。如何从中<strong>自动识别质量优劣</strong>、<strong>修复差回复</strong>、并<strong>持续沉淀高质量训练数据</strong>，是模型迭代的核心瓶颈。Judge Agent 正是为解决这一问题而生的自动化 Agent 系统。</p>
+
+<h3>核心目标</h3>
+<div class="three-col">
+  <div class="goal-card" style="border-top-color:var(--bl)">
+    <div class="ic" style="color:var(--bl)">🔍</div>
+    <div class="gt">质量评测</div>
+    <div class="gd">五步漏斗逐级筛选对话，从合规、链路、回复效果、训练价值到去重采样，定位极好/极差样本</div>
+  </div>
+  <div class="goal-card" style="border-top-color:var(--or)">
+    <div class="ic" style="color:var(--or)">♻️</div>
+    <div class="gt">extreme bad case 再生</div>
+    <div class="gd">对极差轮次用更强模型重新生成回复，附评分与改进版本，形成可训练的正负样本</div>
+  </div>
+  <div class="goal-card" style="border-top-color:var(--gn)">
+    <div class="ic" style="color:var(--gn)">🧬</div>
+    <div class="gt">数据集健康管理</div>
+    <div class="gd">跨多次 run 扫描、聚类、诊断、规划、采集、合并、验证，维护统一的高质量主数据集</div>
+  </div>
+</div>
+
+<div class="card card-p">
+  <div class="ct">💡 系统定位</div>
+  <p>Judge Agent 由两大核心 Agent 组成：<strong>Auditor</strong>（单次 run 的五步评测流水线）和 <strong>DatasetManager</strong>（跨 run 的数据集健康管理状态机）。前者负责"把一条条对话评准"，后者负责"把多次评测的产出管好、补全、进化"。二者通过 Orchestrator 编排器与统一的 Registry 账本协作，形成闭环数据飞轮。</p>
+</div>
+
+<h3>评测漏斗：五步逐级收敛</h3>
+<p>评测采用<strong>漏斗式设计</strong>——每一步只过滤不扩充，数据量单调递减，而单样本评估深度逐级递增。前置步骤用低成本规则/轻量模型快速淘汰明显不合格数据，把昂贵的深度推理留给真正需要的少数样本。<span class="hl">点击各步骤节点查看详情。</span></p>
+
+<div class="svg-wrap" style="position:relative">
+  <svg viewBox="0 0 940 580" width="940" height="580" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="arr-rd" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#f85149"/></marker>
+      <marker id="arr-gr" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#6e7888"/></marker>
+      <linearGradient id="fg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7ee787" stop-opacity=".10"/><stop offset="100%" stop-color="#7ee787" stop-opacity=".04"/></linearGradient>
+      <linearGradient id="fg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#d2a8ff" stop-opacity=".12"/><stop offset="100%" stop-color="#d2a8ff" stop-opacity=".06"/></linearGradient>
+      <linearGradient id="fg3" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#58a6ff" stop-opacity=".10"/><stop offset="100%" stop-color="#58a6ff" stop-opacity=".04"/></linearGradient>
+    </defs>
+
+    <!-- Step 1 -->
+    <g class="node">
+      <polygon points="90,30 850,30 820,120 120,120" fill="url(#fg1)" stroke="#7ee787" stroke-width="1.5"/>
+      <text x="470" y="68" text-anchor="middle" font-size="15" font-weight="700" fill="#7ee787">Step 1 · 合规 &amp; 意图过滤</text>
+      <text x="470" y="88" text-anchor="middle" font-size="11" fill="#6e7888">规则层零容忍 + Flash 合规/意图 · session 级</text>
+    </g>
+
+    <!-- Step 2 -->
+    <g class="node">
+      <polygon points="120,120 820,120 790,215 150,215" fill="url(#fg1)" stroke="#7ee787" stroke-width="1.5"/>
+      <text x="470" y="160" text-anchor="middle" font-size="15" font-weight="700" fill="#7ee787">Step 2 · 链路质量校验</text>
+      <text x="470" y="180" text-anchor="middle" font-size="11" fill="#6e7888">规则层结构完整性 + Pro VAD/ASR 质量 · session 级</text>
+    </g>
+
+    <!-- Step 3 highlight -->
+    <g class="node">
+      <polygon points="150,215 790,215 720,350 220,350" fill="url(#fg2)" stroke="#d2a8ff" stroke-width="2.5"/>
+      <text x="470" y="258" text-anchor="middle" font-size="16" font-weight="800" fill="#d2a8ff">Step 3 · 回复效果评估 ★ 核心</text>
+      <text x="470" y="286" text-anchor="middle" font-size="12" fill="#d2a8ff">自适应循环：按对话特征选最经济路径，理解与评分分离，只对关键轮次深度评估</text>
+    </g>
+
+    <!-- Step 4 -->
+    <g class="node">
+      <polygon points="220,350 720,350 670,430 270,430" fill="url(#fg3)" stroke="#58a6ff" stroke-width="1.5"/>
+      <text x="470" y="385" text-anchor="middle" font-size="14" font-weight="700" fill="#58a6ff">Step 4 · 训练价值评估</text>
+      <text x="470" y="405" text-anchor="middle" font-size="11" fill="#6e7888">Pro · 仅评估 active_turns（传播机制）</text>
+    </g>
+
+    <!-- Step 5 -->
+    <g class="node">
+      <polygon points="270,430 670,430 620,498 320,498" fill="url(#fg1)" stroke="#7ee787" stroke-width="1.5"/>
+      <text x="470" y="462" text-anchor="middle" font-size="14" font-weight="700" fill="#7ee787">Step 5 · 去重 &amp; 多样性采样</text>
+      <text x="470" y="482" text-anchor="middle" font-size="11" fill="#6e7888">纯算法 · n-gram Jaccard 去重 + 分层采样</text>
+    </g>
+
+    <!-- Output -->
+    <g class="node"><rect x="330" y="530" width="280" height="28" rx="14" fill="#c8e8ce" stroke="#7ee787" stroke-width="1.5"/><text x="470" y="549" text-anchor="middle" font-size="12" font-weight="600" fill="#7ee787">curated_dataset（extreme_good / extreme_bad）</text></g>
+  </svg>
+
+</div>
+
+
+
+
+<div class="card card-g">
+  <div class="ct">📐 漏斗设计的核心价值</div>
+  <p>数据量从万级收敛到精选级，<strong>越往后越少、越精、越贵</strong>。前置的规则层（Tier 0）和轻量 Flash（Tier 1）承担了绝大部分淘汰工作，把昂贵的 Claude 深度推理（Tier 2）只留给真正需要细评的少数轮次——这是整套系统成本可控的根本原因。</p>
+</div>
+
+<h3>数据集管理：评测集与测试集如何流转</h3>
+<p>单次 run 产出的精选数据只是"原料"。DatasetManager 在多次 run 之间做编排，通过<strong>主题聚类</strong>归并语义相似样本、通过<strong>记忆与学习</strong>持续保障评测集与训练集的质量，形成自我驱动的数据飞轮。</p>
+
+<div class="svg-wrap" style="position:relative">
+  <svg viewBox="0 0 900 290" width="900" height="290" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="dm2-arr" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M1,1 L8,4 L1,7" fill="none" stroke="#6e7888" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <marker id="dm2-arr-gn" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M1,1 L8,4 L1,7" fill="none" stroke="#7ee787" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+      <marker id="dm2-arr-or" viewBox="0 0 10 8" refX="9" refY="4" markerWidth="8" markerHeight="8" orient="auto"><path d="M1,1 L8,4 L1,7" fill="none" stroke="#ffa657" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    </defs>
+
+    <g class="node"><rect x="15" y="88" width="120" height="44" rx="8" fill="#dce8f5" stroke="#58a6ff" stroke-width="1.5"/><text x="75" y="108" text-anchor="middle" font-size="11" font-weight="600" fill="#58a6ff">评测产物</text><text x="75" y="122" text-anchor="middle" font-size="9" fill="#6e7888">run_* 目录</text></g>
+
+    <g class="node"><rect x="160" y="88" width="120" height="44" rx="8" fill="#d4f0da" stroke="#7ee787" stroke-width="2"/><text x="220" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#7ee787">SCAN</text><text x="220" y="122" text-anchor="middle" font-size="8" fill="#6e7888">发现 run</text></g>
+    <line x1="135" y1="110" x2="158" y2="110" class="edge" style="marker-end:url(#dm2-arr-gn)"/>
+
+    <g class="node"><rect x="305" y="88" width="120" height="44" rx="8" fill="#d4f0da" stroke="#7ee787" stroke-width="2"/><text x="365" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#7ee787">CLUSTER</text><text x="365" y="122" text-anchor="middle" font-size="8" fill="#6e7888">主题聚类 · 去重</text></g>
+    <line x1="280" y1="110" x2="303" y2="110" class="edge" style="marker-end:url(#dm2-arr-gn)"/>
+
+    <g class="node"><rect x="450" y="88" width="120" height="44" rx="8" fill="#d4f0da" stroke="#7ee787" stroke-width="2"/><text x="510" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#7ee787">DIAGNOSE</text><text x="510" y="122" text-anchor="middle" font-size="8" fill="#6e7888">主题健康诊断</text></g>
+    <line x1="425" y1="110" x2="448" y2="110" class="edge" style="marker-end:url(#dm2-arr-gn)"/>
+
+    <g class="node"><rect x="595" y="88" width="120" height="44" rx="8" fill="#d4ecd8" stroke="#ffa657" stroke-width="2"/><text x="655" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#ffa657">UPDATE</text><text x="655" y="122" text-anchor="middle" font-size="8" fill="#6e7888">规划+回调采集</text></g>
+    <line x1="570" y1="110" x2="593" y2="110" class="edge" style="marker-end:url(#dm2-arr-or)"/>
+
+    <g class="node"><rect x="740" y="88" width="120" height="44" rx="8" fill="#c8e8ce" stroke="#7ee787" stroke-width="2"/><text x="800" y="108" text-anchor="middle" font-size="11" font-weight="700" fill="#7ee787">主数据集</text><text x="800" y="122" text-anchor="middle" font-size="8" fill="#6e7888">master_curated</text></g>
+    <line x1="715" y1="110" x2="738" y2="110" class="edge" stroke="#7ee787" style="marker-end:url(#dm2-arr-gn)"/>
+
+    <path d="M 655 88 L 655 52 L 220 52 L 220 86" class="edge-loop" marker-end="url(#dm2-arr-or)"/>
+    <text x="440" y="44" text-anchor="middle" font-size="11" font-weight="600" fill="#ffa657" font-family="sans-serif">🔄 迭代优化：采集新数据 → 重新扫描 → 持续提升数据集质量</text>
+
+    <rect x="160" y="170" width="660" height="75" rx="12" fill="rgba(168,85,247,.06)" stroke="#d2a8ff" stroke-width="1.5" stroke-dasharray="6 3"/>
+    <text x="490" y="192" text-anchor="middle" font-size="12" font-weight="700" fill="#7c3aed" font-family="sans-serif">🧠 跨轮记忆：保障评测集与训练集质量</text>
+    <text x="490" y="212" text-anchor="middle" font-size="10" fill="#6e7888" font-family="sans-serif">registry（索引·画像·账本）+ memory（阈值·历史·判决）</text>
+    <text x="490" y="232" text-anchor="middle" font-size="9" fill="#7c3aed" font-family="sans-serif">每轮 run 后诊断主题健康 → 自适应调整期望 → 越用越懂自己的数据</text>
+    <path d="M 365 132 L 365 160 L 430 168" stroke="#7ee787" stroke-width="1" stroke-dasharray="4 3" opacity=".4"/>
+    <path d="M 655 132 L 655 160 L 550 168" stroke="#ffa657" stroke-width="1" stroke-dasharray="4 3" opacity=".4"/>
+  </svg>
+
+</div>
+
+<div class="card card-o">
+  <div class="ct">🔄 数据飞轮的本质</div>
+  <p>评测集（extreme_good，正样本）和测试集（extreme_bad + better_response，负样本+改进版）不是一次性的静态产物，而是<strong>持续被诊断、补全、去重、合并</strong>的活数据集。DatasetManager 一旦发现某主题"数量不足/比例失衡/陈旧/漂移"，就主动规划并回调 Auditor 采集新数据——这就是上方的橙色反馈回环，让整个系统形成自我进化的数据飞轮。</p>
+</div>
+
+<div class="sep"></div>
+<!-- ============================================================ -->
+
+<!-- S2: AUDITOR AGENT ARCHITECTURE -->
+<!-- ============================================================ -->
+<h2 class="sec" id="s2"><span class="n">02</span>Auditor Agent 架构</h2>
+<p class="lead">Auditor 是负责"把一条条对话评准"的核心 Agent。它的架构建立在两个核心思想之上：<span class="hl">确定性的流程骨架</span>决定"什么时候做什么"，<span class="hl-p">自适应的评估循环</span>决定"每一轮怎么评"。控制流永远是硬编码的 Python，LLM 只在骨架指定的位置做内容判断。</p>
+
+<h3>设计哲学：确定性骨架 + 自适应循环</h3>
+<div class="two-col">
+  <div class="card card-b">
+    <div class="ct">🏗️ 确定性骨架</div>
+    <p>流程路径硬编码、可预测、幂等可重入。每一步读上一步的 checkpoint、写自己的 checkpoint，任何阶段崩溃都能从断点恢复。步骤间通过统一的数据契约 <code>StepDecision</code> 松耦合，可独立替换。</p>
+    <ul class="clean">
+      <li><strong>漏斗收敛</strong>：每步只减不增，数据量单调递减</li>
+      <li><strong>契约驱动</strong>：<code>ext.audit.stepN</code> 统一输出格式</li>
+      <li><strong>断点续跑</strong>：纯文件系统，不依赖外部数据库</li>
+      <li><strong>双模式</strong>：串行求稳 / 流式求快</li>
+    </ul>
+  </div>
+  <div class="card card-p">
+    <div class="ct">🔄 自适应循环</div>
+    <p>不同对话需要的评估深度不同——一句"你好"不需要 Claude 深度推理。Step 3 内部实现了一个完整的自适应循环，按对话特征选择最经济的评估路径，并跨 run 积累经验，<strong>越用越快、越用越准</strong>。</p>
+    <ul class="clean">
+      <li><strong>理解/评分分离</strong>：贵模型理解，便宜模型打分</li>
+      <li><strong>4 策略路由</strong>：简单 case 不浪费</li>
+      <li><strong>进化式记忆</strong>：decay → prune → promote</li>
+      <li><strong>自我扩展</strong>：可动态生成新评估维度</li>
+    </ul>
+  </div>
+</div>
+
+<h3>Step 3 自适应循环：最复杂的评估内核</h3>
+<p>Step 3 是整套系统成本与质量平衡的核心。它实现了一个完整的自适应评估循环：<strong>先用记忆快速命中，再用轻量模型提取事实，再按特征选路，贵模型只做深度理解，便宜模型并行打分，最后汇总</strong>。<span class="hl">点击下方 Phase 标签切换详情，SVG 中对应节点会高亮。</span></p>
+
+<div class="phase-pills" id="react-pills">
+  <div class="pill active" style="border-color:#7ee787;color:#7ee787" onclick="showPhase(0)">Phase 0 · FastTrack</div>
+  <div class="pill" style="border-color:#58a6ff;color:#58a6ff" onclick="showPhase(1)">Phase 1 · Observer</div>
+  <div class="pill" style="border-color:#e3b341;color:#e3b341" onclick="showPhase(2)">Phase 2 · Strategy</div>
+  <div class="pill" style="border-color:#d2a8ff;color:#d2a8ff" onclick="showPhase(3)">Phase 3 · Dispatcher</div>
+  <div class="pill" style="border-color:#ffa657;color:#ffa657" onclick="showPhase(4)">Phase 4 · Skill×M</div>
+  <div class="pill" style="border-color:#f85149;color:#f85149" onclick="showPhase(5)">Phase 5 · Merger</div>
+</div>
+
+<div class="svg-wrap" style="position:relative">
+  <svg viewBox="0 0 760 560" width="760" height="560" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="s3-arr" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#6e7888"/></marker>
+      <marker id="s3-arr-gn" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#7ee787"/></marker>
+      <marker id="s3-arr-pp" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#d2a8ff"/></marker>
+      <marker id="s3-arr-or" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#ffa657"/></marker>
+    </defs>
+
+    <g class="node"><rect x="280" y="10" width="200" height="36" rx="8" fill="#dce8f5" stroke="#58a6ff" stroke-width="1.5"/><text x="380" y="33" text-anchor="middle" font-size="12" font-weight="600">Session（Step 2 pass 后进入）</text></g>
+
+    <g class="node" id="ph0">
+      <rect x="270" y="66" width="220" height="50" rx="10" fill="#d4f0da" stroke="#7ee787" stroke-width="2"/>
+      <text x="380" y="86" text-anchor="middle" font-size="13" font-weight="700" fill="#7ee787">P0 · FastTrack</text>
+      <text x="380" y="104" text-anchor="middle" font-size="10" fill="#6e7888">记忆匹配命中 → 0 次 LLM 调用</text>
+    </g>
+    <line x1="380" y1="46" x2="380" y2="64" class="edge" marker-end="url(#s3-arr-gn)"/>
+    <path d="M 490 91 L 590 91 L 590 40 L 680 40" stroke="#7ee787" stroke-width="2" fill="none" stroke-dasharray="6 3" marker-end="url(#s3-arr-gn)"/>
+    <g class="node"><rect x="590" y="22" width="150" height="36" rx="8" fill="#c8e8ce" stroke="#7ee787" stroke-width="1.5"/><text x="665" y="45" text-anchor="middle" font-size="11" font-weight="600" fill="#7ee787">命中 → short-way</text></g>
+
+    <g class="node" id="ph1">
+      <rect x="270" y="136" width="220" height="50" rx="10" fill="#d0e0f2" stroke="#58a6ff" stroke-width="2"/>
+      <text x="380" y="156" text-anchor="middle" font-size="13" font-weight="700" fill="#58a6ff">P1 · Observer（Gemini Flash）</text>
+      <text x="380" y="174" text-anchor="middle" font-size="10" fill="#6e7888">多模态事实提取 → 文本笔记</text>
+    </g>
+    <line x1="380" y1="116" x2="380" y2="134" class="edge" marker-end="url(#s3-arr)"/>
+
+    <g class="node" id="ph2">
+      <rect x="270" y="206" width="220" height="50" rx="10" fill="#f5f0d0" stroke="#e3b341" stroke-width="2"/>
+      <text x="380" y="226" text-anchor="middle" font-size="13" font-weight="700" fill="#e3b341">P2 · Strategy</text>
+      <text x="380" y="244" text-anchor="middle" font-size="10" fill="#6e7888">按对话特征选最经济评估路径</text>
+    </g>
+    <line x1="380" y1="186" x2="380" y2="204" class="edge" marker-end="url(#s3-arr)"/>
+
+    <g class="node"><rect x="560" y="162" width="95" height="22" rx="5" fill="#d0e0f2" stroke="#58a6ff" stroke-width="1"/><text x="608" y="177" text-anchor="middle" font-size="9" font-weight="600" fill="#58a6ff">flash_only</text></g>
+    <g class="node"><rect x="560" y="190" width="95" height="22" rx="5" fill="#e8d8f5" stroke="#d2a8ff" stroke-width="1"/><text x="608" y="205" text-anchor="middle" font-size="9" font-weight="600" fill="#d2a8ff">claude_react</text></g>
+    <g class="node"><rect x="560" y="218" width="95" height="22" rx="5" fill="#f2ead4" stroke="#ffa657" stroke-width="1"/><text x="608" y="233" text-anchor="middle" font-size="9" font-weight="600" fill="#ffa657">windowed</text></g>
+    <path d="M 490 231 L 540 231 L 540 173 L 558 173" stroke="#58a6ff" stroke-width="1.5" fill="none" marker-end="url(#s3-arr)"/>
+    <path d="M 490 231 L 540 231 L 540 201 L 558 201" stroke="#d2a8ff" stroke-width="1.5" fill="none" marker-end="url(#s3-arr-pp)"/>
+    <path d="M 490 231 L 540 231 L 540 229 L 558 229" stroke="#ffa657" stroke-width="1.5" fill="none" marker-end="url(#s3-arr-or)"/>
+    <text x="525" y="155" text-anchor="middle" font-size="9" fill="#6e7888" font-family="sans-serif">3 策略路由</text>
+
+    <!-- Memory component (left side) -->
+    <g class="node"><rect x="30" y="286" width="100" height="86" rx="8" fill="#e8d8f5" stroke="#d2a8ff" stroke-width="1.5" stroke-dasharray="4 2"/><text x="80" y="312" text-anchor="middle" font-size="11" font-weight="700" fill="#d2a8ff">🧠 Memory</text><text x="80" y="330" text-anchor="middle" font-size="8" fill="#6e7888">fast_track</text><text x="80" y="344" text-anchor="middle" font-size="8" fill="#6e7888">pitfalls</text><text x="80" y="360" text-anchor="middle" font-size="8" fill="#6e7888">注入 / short-way</text></g>
+
+    <g class="node" id="ph3">
+      <rect x="160" y="286" width="440" height="86" rx="14" fill="#e6daf2" stroke="#d2a8ff" stroke-width="2.5"/>
+      <text x="380" y="310" text-anchor="middle" font-size="14" font-weight="800" fill="#d2a8ff">P3 · Dispatcher（Claude Opus）— 深度理解</text>
+      <rect x="175" y="320" width="190" height="44" rx="8" fill="rgba(168,85,247,.08)" stroke="#d2a8ff" stroke-width="1" stroke-dasharray="4 2"/>
+      <text x="180" y="335" font-size="9" font-weight="600" fill="#7c3aed" font-family="sans-serif">输入</text>
+      <text x="180" y="348" font-size="8" fill="#6e7888" font-family="sans-serif">完整对话 · Observer 笔记</text>
+      <text x="180" y="359" font-size="8" fill="#6e7888" font-family="sans-serif">（text_only 模式）</text>
+      <rect x="395" y="320" width="190" height="44" rx="8" fill="rgba(168,85,247,.08)" stroke="#d2a8ff" stroke-width="1" stroke-dasharray="4 2"/>
+      <text x="400" y="335" font-size="9" font-weight="600" fill="#7c3aed" font-family="sans-serif">输出</text>
+      <text x="400" y="348" font-size="8" fill="#6e7888" font-family="sans-serif">场景分类 · 逐轮编排 · 新维度</text>
+      <text x="400" y="359" font-size="8" fill="#6e7888" font-family="sans-serif">平庸→quick_score / 关键→调 skill</text>
+    </g>
+    <line x1="380" y1="256" x2="380" y2="284" class="edge" stroke="#d2a8ff" marker-end="url(#s3-arr-pp)"/>
+    <path d="M 130 320 L 158 320" stroke="#d2a8ff" stroke-width="1.5" fill="none" stroke-dasharray="4 2" marker-end="url(#s3-arr-pp)"/>
+
+    <g class="node" id="ph4">
+      <rect x="160" y="406" width="440" height="62" rx="12" fill="#f5f0d0" stroke="#ffa657" stroke-width="2"/>
+      <text x="380" y="424" text-anchor="middle" font-size="13" font-weight="700" fill="#ffa657">P4 · Skill 并行执行（Flash ×M）— 按维度打分</text>
+      <rect x="175" y="434" width="90" height="26" rx="6" fill="#f2ead4" stroke="#ffa657" stroke-width="1"/><text x="220" y="452" text-anchor="middle" font-size="9" fill="#ffa657" font-family="sans-serif">chitchat_eval</text>
+      <rect x="278" y="434" width="90" height="26" rx="6" fill="#f2ead4" stroke="#ffa657" stroke-width="1"/><text x="323" y="452" text-anchor="middle" font-size="9" fill="#ffa657" font-family="sans-serif">main_demand</text>
+      <rect x="381" y="434" width="90" height="26" rx="6" fill="#f2ead4" stroke="#ffa657" stroke-width="1"/><text x="426" y="452" text-anchor="middle" font-size="9" fill="#ffa657" font-family="sans-serif">qa_eval</text>
+      <rect x="484" y="434" width="100" height="26" rx="6" fill="#f0d8e4" stroke="#f85149" stroke-width="1" stroke-dasharray="4 2"/><text x="534" y="452" text-anchor="middle" font-size="9" fill="#f85149" font-family="sans-serif">__custom__（动态）</text>
+    </g>
+    <line x1="380" y1="372" x2="380" y2="404" class="edge" stroke="#ffa657" marker-end="url(#s3-arr-or)"/>
+
+    <g class="node" id="ph5">
+      <rect x="250" y="500" width="260" height="46" rx="10" fill="#e8dce5" stroke="#f85149" stroke-width="2"/>
+      <text x="380" y="520" text-anchor="middle" font-size="13" font-weight="700" fill="#f85149">P5 · Merger</text>
+      <text x="380" y="538" text-anchor="middle" font-size="10" fill="#6e7888">汇总 → keep_excellent / keep_poor / skip</text>
+    </g>
+    <line x1="380" y1="468" x2="380" y2="498" class="edge" stroke="#f85149" marker-end="url(#s3-arr)"/>
+  </svg>
+</div>
+
+<div id="phase-details">
+  <div class="card card-g" id="phase-0" style="display:block">
+    <div class="ct">Phase 0 · FastTrack — 0 次 LLM 调用</div>
+    <p>查询记忆系统的 fast_track 记录。匹配条件：轮次数范围、关键词、Observer 信号。置信度 ≥ 0.9 时直接输出 StepDecision，跳过后续所有 Phase。命中时 <code>strengthen(+0.05)</code>——<strong>越用越快</strong>的复利来源。</p>
+  </div>
+  <div class="card" id="phase-1" style="display:none">
+    <div class="ct">Phase 1 · Observer — 多模态事实提取</div>
+    <p>用 Gemini Flash 读取音频和视频帧，逐轮记录客观事实（不做质量判断）。输出 ASR 修正、语气标注、视觉描述、音频质量，<strong>供 Claude Dispatcher 以文本形式间接获取音视频信息</strong>——这是 Claude 无法处理音频时的"耳朵"。</p>
+  </div>
+  <div class="card" id="phase-2" style="display:none;border-left-color:#e3b341">
+    <div class="ct">Phase 2 · Strategy — 4 策略路由</div>
+    <p>根据对话特征 + Observer 结果 + 记忆状态选择最经济的评估路径：</p>
+    <table>
+      <tr><th>策略</th><th>触发条件</th><th>LLM 调用</th></tr>
+      <tr><td><code>fast_track</code></td><td>已知模式命中</td><td>0 次</td></tr>
+      <tr><td><code>flash_only</code></td><td>短对话（≤5 轮）且无异常</td><td>1 次 Flash</td></tr>
+      <tr><td><code>claude_react</code></td><td>默认路径</td><td>1 Claude + M Flash</td></tr>
+      <tr><td><code>claude_windowed</code></td><td>超长对话（>100 轮）</td><td>N Claude + M Flash</td></tr>
+    </table>
+  </div>
+  <div class="card card-p" id="phase-3" style="display:none">
+    <div class="ct">Phase 3 · Dispatcher — Claude 自主分析官</div>
+    <p>Claude Opus 通读完整对话 + Observer 笔记，自主决策每一轮的评估方式：平庸轮次直接给 <code>quick_score</code>，有极端信号的轮次指定 skill 调用并提取上下文。可动态生成 <code>new_evaluation_standards</code>（新评估维度），实现<strong>自我扩展</strong>。</p>
+    </div>
+  <div class="card card-o" id="phase-4" style="display:none">
+    <div class="ct">Phase 4 · Skill 并行执行 — Flash ×M</div>
+    <p>ThreadPoolExecutor (max=8) 并行执行所有 skill 调用。每个调用独立、输入极轻（~1.5K tokens）。支持预定义 skill（chitchat_eval / main_demand / qa_eval）和 <code>__custom__</code> 动态 rubric（由 Dispatcher 即时生成）。</p>
+  </div>
+  <div class="card card-r" id="phase-5" style="display:none">
+    <div class="ct">Phase 5 · Merger — 结构化汇总</div>
+    <p>汇总 Dispatcher quick_scores + Skill results → <code>turn_annotations</code> + <code>active_turns</code> + StepDecision。极性判定：positive+negative=mixed / 仅 positive=keep_excellent / 仅 negative=keep_poor / 全平庸=skip。</p>
+  </div>
+</div>
+
+<div class="card card-p" style="margin-top:20px">
+  <div class="ct">🧠 核心思想：理解与评分分离</div>
+  <p><strong>Claude (Dispatcher)</strong> 负责「理解」— 深度推理、场景判断、动态编排。<strong>Flash (Skill)</strong> 负责「打分」— 模式匹配、按维度评分。</p>
+  <p>成本从 <code>O(turns × skills × Claude_price)</code> 降到 <code>O(1 × Claude + M × Flash)</code>——这是 Step 3 成本可控的关键。</p>
+</div>
+
+<h3>进化式记忆：让 Agent 越用越聪明</h3>
+<p>Step 3 的记忆系统使 Agent 跨 run 积累经验。两类记忆各司其职：<strong>fast_track</strong> 让系统"越用越快"（命中已知模式直接 short-way），<strong>known_pitfalls</strong> 让系统"越用越准"（注入 Dispatcher 防止重复犯错）。记忆遵循 CANDIDATE → ACTIVE → CORE 的生命周期，闲置自动衰减、归档，高频使用则晋升为永久核心。</p>
+
+<div class="svg-wrap" style="position:relative">
+  <svg viewBox="0 0 840 340" width="840" height="340" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="mm-arr" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#6e7888"/></marker>
+      <marker id="mm-arr-gn" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#7ee787"/></marker>
+      <marker id="mm-arr-pp" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#d2a8ff"/></marker>
+    </defs>
+
+    <g class="node"><rect x="30" y="20" width="180" height="48" rx="10" fill="#e8d8f5" stroke="#d2a8ff" stroke-width="1.5"/><text x="120" y="42" text-anchor="middle" font-size="11" font-weight="700" fill="#d2a8ff">评估过程中学习</text><text x="120" y="58" text-anchor="middle" font-size="9" fill="#6e7888">Dispatcher 新维度输出</text></g>
+
+    <line x1="210" y1="44" x2="260" y2="44" stroke="#d2a8ff" stroke-width="2" fill="none" marker-end="url(#mm-arr-pp)"/>
+    <text x="235" y="36" text-anchor="middle" font-size="9" fill="#7c3aed" font-family="sans-serif">生成</text>
+
+    <g class="node"><ellipse cx="370" cy="44" rx="75" ry="30" fill="#d0e0f2" stroke="#58a6ff" stroke-width="2"/><text x="370" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#58a6ff">候选</text><text x="370" y="55" text-anchor="middle" font-size="9" fill="#6e7888">str=0.5·待验证</text></g>
+
+    <line x1="445" y1="44" x2="505" y2="44" stroke="#7ee787" stroke-width="2" fill="none" marker-end="url(#mm-arr-gn)"/>
+    <text x="475" y="36" text-anchor="middle" font-size="9" fill="#16a34a" font-family="sans-serif">首次引用</text>
+
+    <g class="node"><ellipse cx="615" cy="44" rx="72" ry="30" fill="#d4f0da" stroke="#7ee787" stroke-width="2"/><text x="615" y="40" text-anchor="middle" font-size="12" font-weight="700" fill="#7ee787">活跃</text><text x="615" y="55" text-anchor="middle" font-size="9" fill="#6e7888">注入 prompt</text></g>
+
+    <line x1="687" y1="44" x2="740" y2="44" stroke="#d2a8ff" stroke-width="2" fill="none" marker-end="url(#mm-arr-pp)"/>
+    <text x="713" y="36" text-anchor="middle" font-size="9" fill="#7c3aed" font-family="sans-serif">str≥0.8</text>
+
+    <g class="node"><ellipse cx="810" cy="44" rx="25" ry="30" fill="#dcdcf0" stroke="#d2a8ff" stroke-width="2"/><text x="810" y="48" text-anchor="middle" font-size="11" font-weight="700" fill="#d2a8ff">核心</text></g>
+
+    <line x1="687" y1="54" x2="735" y2="82" stroke="#f85149" stroke-width="1.5" fill="none" stroke-dasharray="5 3"/>
+    <text x="790" y="85" text-anchor="middle" font-size="9" fill="#f85149" font-family="sans-serif">长期未命中 → 强度衰减</text>
+    <path d="M 810 92 L 810 102 L 370 102 L 370 74" stroke="#f85149" stroke-width="1.5" fill="none" stroke-dasharray="5 3" marker-end="url(#mm-arr)"/>
+    <text x="590" y="98" text-anchor="middle" font-size="9" fill="#f85149" font-family="sans-serif">退回候选</text>
+
+    <g class="node"><rect x="30" y="120" width="370" height="90" rx="10" fill="#d4f0da" stroke="#7ee787" stroke-width="1.5"/><text x="215" y="145" text-anchor="middle" font-size="13" font-weight="700" fill="#7ee787">fast_track</text><text x="215" y="165" text-anchor="middle" font-size="11" fill="#6e7888">记忆模式命中 → short-way，0 次 LLM 调用</text><text x="215" y="190" text-anchor="middle" font-size="10" fill="#7ee787">效果：越用越快，成本持续递减</text></g>
+
+    <g class="node"><rect x="440" y="120" width="370" height="90" rx="10" fill="#f2d8d8" stroke="#f85149" stroke-width="1.5"/><text x="625" y="145" text-anchor="middle" font-size="13" font-weight="700" fill="#f85149">known_pitfalls</text><text x="625" y="165" text-anchor="middle" font-size="11" fill="#6e7888">注入 Dispatcher prompt 防止重复犯错</text><text x="625" y="190" text-anchor="middle" font-size="10" fill="#f85149">效果：越用越准，误判率持续下降</text></g>
+
+    <path d="M 370 74 L 370 105 L 200 118" stroke="#7ee787" stroke-width="1" fill="none" stroke-dasharray="3 2" opacity=".4"/>
+    <path d="M 615 74 L 615 105 L 640 118" stroke="#f85149" stroke-width="1" fill="none" stroke-dasharray="3 2" opacity=".4"/>
+
+    <g class="node"><rect x="140" y="245" width="560" height="56" rx="10" fill="rgba(168,85,247,.08)" stroke="#d2a8ff" stroke-width="1.5" stroke-dasharray="6 3"/><text x="420" y="269" text-anchor="middle" font-size="12" font-weight="700" fill="#d2a8ff">💰 复利效应：越用越快 + 越用越准</text><text x="420" y="289" text-anchor="middle" font-size="10" fill="#6e7888">记忆随 run 数积累 → fast_track 命中率上升 → 节省成本持续放大</text></g>
+  </svg>
+</div>
+
+<div class="two-col">
+  <div class="card card-g">
+    <div class="ct">⚡ Fast-Track Patterns</div>
+    <p><strong>作用</strong>：快速匹配已知模式，跳过整个评估循环。</p>
+    <p><strong>匹配条件</strong>：轮次数范围、关键词、Observer 信号。置信度 ≥ 0.9 触发。</p>
+    <p><strong>效果</strong>：<span class="hl-g">0 次 LLM 调用</span>，成本归零。</p>
+  </div>
+  <div class="card card-r">
+    <div class="ct">🕳️ Known Pitfalls</div>
+    <p><strong>作用</strong>：注入 Claude Dispatcher prompt，防止重复犯错。</p>
+    <p><strong>学习来源</strong>：Dispatcher 的 <code>new_evaluation_standards</code>。</p>
+    <p><strong>注入方式</strong>：预算感知（500 tokens），按 strength 降序填充。</p>
+  </div>
+</div>
+
+<div class="card card-g">
+  <div class="ct">💰 复利效应</div>
+  <p>假设 fast_track 匹配 15% session，每条深度评估 ~$0.05。10K 条数据节省 <code>$75/run</code>。随着记忆积累，匹配比例持续上升——<span class="hl-g">越用越快，越用越省钱</span>。</p>
+</div>
+
+<h3>分层成本与韧性工程</h3>
+<div class="svg-wrap">
+  <svg viewBox="0 0 800 220" width="800" height="220" xmlns="http://www.w3.org/2000/svg">
+    <polygon points="400,15 540,90 260,90" fill="rgba(210,168,255,.12)" stroke="none"/>
+    <polygon points="260,90 540,90 640,155 160,155" fill="rgba(88,166,255,.08)" stroke="none"/>
+    <polygon points="160,155 640,155 760,210 40,210" fill="rgba(126,231,135,.08)" stroke="none"/>
+    <line x1="400" y1="15" x2="40" y2="210" stroke="#7ee787" stroke-width="2"/>
+    <line x1="400" y1="15" x2="760" y2="210" stroke="#7ee787" stroke-width="2"/>
+    <line x1="260" y1="90" x2="540" y2="90" stroke="#d2a8ff" stroke-width="1.5"/>
+    <line x1="160" y1="155" x2="640" y2="155" stroke="#58a6ff" stroke-width="1.5"/>
+    <line x1="40" y1="210" x2="760" y2="210" stroke="#7ee787" stroke-width="2"/>
+    <text x="400" y="68" text-anchor="middle" font-size="13" font-weight="700" fill="#7c3aed" font-family="sans-serif">Tier 2: Claude Opus</text>
+    <text x="400" y="85" text-anchor="middle" font-size="10" fill="#6e7888" font-family="sans-serif">Dispatcher 深度理解 · 回复再生 · ~10% case</text>
+    <text x="400" y="130" text-anchor="middle" font-size="13" font-weight="700" fill="#58a6ff" font-family="sans-serif">Tier 1: Gemini Flash / Pro</text>
+    <text x="400" y="147" text-anchor="middle" font-size="10" fill="#6e7888" font-family="sans-serif">合规审查 · Observer · Skill 评分 · 聚类 · 漂移 · ~20% case</text>
+    <text x="400" y="190" text-anchor="middle" font-size="13" font-weight="700" fill="#16a34a" font-family="sans-serif">Tier 0: 纯规则 / 算法 — 零成本</text>
+    <text x="400" y="205" text-anchor="middle" font-size="10" fill="#6e7888" font-family="sans-serif">Fast-track · 去重 · 门控</text>
+  </svg>
+</div>
+
+<div class="sep"></div>
+
+<!-- ============================================================ -->
+<!-- S3: DATASET MANAGER AGENT ARCHITECTURE -->
+<!-- ============================================================ -->
+<h2 class="sec" id="s3"><span class="n">03</span>DatasetManager Agent 架构</h2>
+<p class="lead">DatasetManager 是负责"把多次评测的产出管好、补全、进化"的跨 run Agent。它同样建立在两个核心思想之上：<span class="hl">确定性的状态机骨架</span>决定七个阶段如何流转、何时终止，<span class="hl-p">分层智能体</span>在关键节点做内容判断与跨 run 学习。</p>
+
+<h3>设计哲学与七阶段状态机</h3>
+<p>下方状态机展示七个阶段的流转与提前终止点。绿色阶段为纯算法（Tier 0），蓝色/紫色阶段涉及 LLM。UPDATE DATASET 完成后会触发 re-SCAN 形成嵌套子循环；DIAGNOSE 发现全 healthy 时会提前终止。</p>
+
+<div class="svg-wrap" style="position:relative">
+  <svg viewBox="0 0 920 460" width="920" height="460" xmlns="http://www.w3.org/2000/svg">
+    <g class="node" onclick="toggleDetail('dm-scan')">
+      <rect x="20" y="50" width="100" height="56" rx="10" fill="#d4f0da" stroke="#7ee787" stroke-width="2"/>
+      <text x="70" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="#7ee787">SCAN</text>
+      <text x="70" y="94" text-anchor="middle" font-size="9" fill="#6e7888">发现 run</text>
+    </g>
+    <g class="node">
+      <rect x="150" y="50" width="110" height="56" rx="10" fill="#d4f0da" stroke="#7ee787" stroke-width="2"/>
+      <text x="205" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="#7ee787">CLUSTER</text>
+      <text x="205" y="94" text-anchor="middle" font-size="9" fill="#6e7888">语义聚类</text>
+    </g>
+    <g class="node" onclick="toggleDetail('dm-diag')">
+      <rect x="290" y="50" width="120" height="56" rx="10" fill="#d4f0da" stroke="#7ee787" stroke-width="2"/>
+      <text x="350" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="#7ee787">DIAGNOSE</text>
+      <text x="350" y="94" text-anchor="middle" font-size="9" fill="#6e7888">三层诊断</text>
+    </g>
+    <g class="node" onclick="toggleDetail('dm-acq')">
+      <rect x="420" y="50" width="280" height="56" rx="10" fill="#d4ecd8" stroke="#ffa657" stroke-width="2"/>
+      <text x="560" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="#ffa657">UPDATE DATASET</text>
+      <text x="560" y="87" text-anchor="middle" font-size="9" fill="#6e7888">解析评测产物 run_*/，回调Orchestrator</text>
+      <text x="560" y="99" text-anchor="middle" font-size="9" fill="#6e7888">重采集 extreme case 数据</text>
+    </g>
+
+    <g class="node">
+      <rect x="710" y="50" width="100" height="56" rx="10" fill="#dce8f5" stroke="#58a6ff" stroke-width="2"/>
+      <text x="760" y="74" text-anchor="middle" font-size="13" font-weight="700" fill="#58a6ff">MERGE</text>
+      <text x="760" y="94" text-anchor="middle" font-size="9" fill="#6e7888">合并门控</text>
+    </g>
+    <g class="node">
+      <rect x="840" y="50" width="70" height="56" rx="10" fill="#e8dce5" stroke="#f85149" stroke-width="2"/>
+      <text x="875" y="74" text-anchor="middle" font-size="12" font-weight="700" fill="#f85149">VERIFY</text>
+      <text x="875" y="94" text-anchor="middle" font-size="9" fill="#6e7888">验证</text>
+    </g>
+
+    
+    <line x1="120" y1="78" x2="148" y2="78" class="edge-hl" style="stroke:#7ee787"/>
+    <line x1="260" y1="78" x2="288" y2="78" class="edge-hl" style="stroke:#7ee787"/>
+    <line x1="410" y1="78" x2="418" y2="78" class="edge"/>
+    <line x1="700" y1="78" x2="728" y2="78" class="edge"/>
+    <line x1="810" y1="78" x2="838" y2="78" class="edge"/>
+    
+    <text x="70" y="122" text-anchor="middle" font-size="8" fill="#16a34a" font-family="sans-serif">→ True（永远）</text>
+    <text x="205" y="122" text-anchor="middle" font-size="8" fill="#16a34a" font-family="sans-serif">→ True（永远）</text>
+    <text x="350" y="122" text-anchor="middle" font-size="8" fill="#e3b341" font-family="sans-serif">全 healthy? → False</text>
+    <text x="560" y="122" text-anchor="middle" font-size="8" fill="#ffa657" font-family="sans-serif">全 healthy → False ｜ dry_run → False</text>
+    <text x="760" y="122" text-anchor="middle" font-size="8" fill="#58a6ff" font-family="sans-serif">needs_review → False</text>
+
+    <g opacity=".5">
+      <path d="M 360 106 L 360 150" stroke="#f85149" stroke-width="1.5" fill="none" stroke-dasharray="4 2"/><text x="360" y="163" text-anchor="middle" font-size="8" fill="#f85149" font-family="sans-serif">STOP</text>
+      <path d="M 560 106 L 560 150" stroke="#f85149" stroke-width="1.5" fill="none" stroke-dasharray="4 2"/><text x="560" y="163" text-anchor="middle" font-size="8" fill="#f85149" font-family="sans-serif">STOP</text>
+      
+    </g>
+
+    <path d="M 560 50 L 560 25 L 70 25 L 70 48" class="edge-loop"/>
+    <text x="300" y="22" text-anchor="middle" font-size="10" font-weight="600" fill="#ffa657" font-family="sans-serif">🔄 re-SCAN：UPDATE 后重新发现新数据（嵌套子循环）</text>
+
+    <!-- DIAGNOSE internal tiers -->
+    <rect x="290" y="190" width="250" height="150" rx="10" fill="rgba(34,197,94,.05)" stroke="#7ee787" stroke-width="1" stroke-dasharray="4 2"/>
+    <text x="415" y="210" text-anchor="middle" font-size="10" font-weight="600" fill="#16a34a" font-family="sans-serif">DIAGNOSE 内部：三层诊断</text>
+    <rect x="305" y="220" width="220" height="28" rx="6" fill="#c8e8ce" stroke="#7ee787" stroke-width="1"/>
+    <text x="415" y="239" text-anchor="middle" font-size="10" fill="#16a34a" font-family="sans-serif"><tspan font-weight="600">Tier 0</tspan> 规则检查（数量/比例/新鲜度）</text>
+    <rect x="305" y="256" width="220" height="28" rx="6" fill="#d0e0f2" stroke="#58a6ff" stroke-width="1"/>
+    <text x="415" y="275" text-anchor="middle" font-size="10" fill="#58a6ff" font-family="sans-serif"><tspan font-weight="600">Tier 1</tspan> Flash Agent（均衡+漂移）</text>
+    <rect x="305" y="292" width="220" height="28" rx="6" fill="#e6daf2" stroke="#d2a8ff" stroke-width="1"/>
+    <text x="415" y="311" text-anchor="middle" font-size="10" fill="#7c3aed" font-family="sans-serif"><tspan font-weight="600">Tier 2</tspan> Claude（仅 aggressive）</text>
+    <path d="M 415 248 L 415 254" class="edge" stroke-width="1"/>
+    <path d="M 415 284 L 415 290" class="edge" stroke-width="1"/>
+    <path d="M 360 106 L 360 188" class="edge" stroke-dasharray="4 3" opacity=".4"/>
+
+    <!-- MERGE internal -->
+    <rect x="630" y="190" width="240" height="110" rx="10" fill="rgba(59,130,246,.05)" stroke="#58a6ff" stroke-width="1" stroke-dasharray="4 2"/>
+    <text x="750" y="210" text-anchor="middle" font-size="10" font-weight="600" fill="#58a6ff" font-family="sans-serif">MERGE 内部：门控瀑布</text>
+    <rect x="645" y="220" width="210" height="22" rx="6" fill="#d0e0f2" stroke="#58a6ff" stroke-width="1"/><text x="750" y="235" text-anchor="middle" font-size="9" fill="#58a6ff" font-family="sans-serif">规则门控（拒绝回退）</text>
+    <rect x="645" y="248" width="210" height="22" rx="6" fill="#d0e0f2" stroke="#58a6ff" stroke-width="1"/><text x="750" y="263" text-anchor="middle" font-size="9" fill="#58a6ff" font-family="sans-serif">Flash 抽样审查（≤20 条）</text>
+    <rect x="645" y="276" width="210" height="22" rx="6" fill="#e6daf2" stroke="#d2a8ff" stroke-width="1" stroke-dasharray="4 2"/><text x="750" y="291" text-anchor="middle" font-size="9" fill="#7c3aed" font-family="sans-serif">异常&gt;2 → 升级 Claude</text>
+    <path d="M 760 106 L 760 188" class="edge" stroke-dasharray="4 3" opacity=".4"/>
+
+    <text x="460" y="370" text-anchor="middle" font-size="11" fill="#6e7888" font-family="sans-serif">每阶段返回 bool：True 继续 / False 提前终止 · Registry 全程持久化</text>
+    <text x="460" y="388" text-anchor="middle" font-size="10" fill="#7c3aed" font-family="sans-serif">VERIFY 永远执行，failed 时打 ERROR 但不阻止完成</text>
+
+    <!-- 设计哲学横幅 -->
+    <rect x="20" y="410" width="430" height="38" rx="8" fill="rgba(59,130,246,.08)" stroke="#58a6ff" stroke-width="1.5" stroke-dasharray="4 2"/>
+    <text x="35" y="427" font-size="11" font-weight="700" fill="#58a6ff" font-family="sans-serif">🏗️ 确定性骨架</text>
+    <text x="35" y="441" font-size="9" fill="#6e7888" font-family="sans-serif">阶段顺序固定 · 每阶段返回 bool · 幂等可重入</text>
+    <rect x="470" y="410" width="430" height="38" rx="8" fill="rgba(168,85,247,.08)" stroke="#d2a8ff" stroke-width="1.5" stroke-dasharray="4 2"/>
+    <text x="485" y="427" font-size="11" font-weight="700" fill="#7c3aed" font-family="sans-serif">🤖 分层智能体</text>
+    <text x="485" y="441" font-size="9" fill="#6e7888" font-family="sans-serif">Tier 0 规则 → Tier 1 Flash → Tier 2 Claude</text>
+  </svg>
+</div>
+
+<div class="detail-panel" id="dm-scan"><h4>SCAN — 退出条件</h4><p>发现 run_*/random_*/feedback_* 目录，解析 manifest.json，构建运行索引和主题画像。退出: 永远 <code>True</code>。</p></div>
+
+<div class="detail-panel" id="dm-diag"><h4>DIAGNOSE — 退出条件</h4><p>所有主题 healthy → <code>return False</code>（提前终止整个状态机）。有异常 → <code>return True</code>（继续到 PLAN）。</p></div>
+<div class="detail-panel" id="dm-plan"><h4>PLAN — 退出条件</h4><p>无行动 → <code>False</code> | dry_run → <code>False</code> | 有行动 → <code>True</code>。</p></div>
+<div class="detail-panel" id="dm-acq"><h4>ACQUIRE — 退出条件 + re-SCAN</h4><p>blocked → <code>False</code> | 成功 → 立即 <code>run_scan()</code> 重新发现新数据 → <code>True</code>。</p></div>
+
+
+
+<h3>主题健康状态：诊断的输出</h3>
+<p>DIAGNOSE 阶段对每个主题（聚类后的语义分组）输出一个健康状态，驱动后续 PLAN 阶段的行动映射。</p>
+<table>
+  <tr><th>状态</th><th>含义</th><th>默认触发条件</th><th>典型行动</th></tr>
+  <tr><td><span class="hl-g">healthy</span></td><td>健康</td><td>满足所有指标</td><td>—</td></tr>
+  <tr><td><span class="hl">underserved</span></td><td>数量不足</td><td>样本数 &lt; min_count（默认 50）</td><td>fetch_more</td></tr>
+  <tr><td><span class="hl-o">stale</span></td><td>陈旧</td><td>距上次更新超 max_staleness_runs（默认 3）</td><td>fetch_more</td></tr>
+  <tr><td><span class="hl-p">imbalanced</span></td><td>比例失衡</td><td>good/bad 比 &lt; 0.3 或 &gt; 5.0</td><td>fetch_more / relabel</td></tr>
+  <tr><td><span class="hl-r">drifted</span></td><td>schema 漂移</td><td>不同 run 的 manifest 字段不一致</td><td>adjust_target / relabel</td></tr>
+</table>
+
+<h3>记忆与学习机制</h3>
+<p>每次 run 结束后，系统把诊断结果写入持久化记忆，并据此调整下一轮的期望——<strong>每轮 run 都比上一轮更懂自己的数据</strong>。下方一张图讲清这个跨 run 学习闭环。</p>
+
+<div class="svg-wrap" style="position:relative">
+  <svg viewBox="0 0 880 320" width="880" height="320" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="ml-arr" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#6e7888"/></marker>
+      <marker id="ml-arr-gn" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#7ee787"/></marker>
+      <marker id="ml-arr-pp" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#d2a8ff"/></marker>
+      <marker id="ml-arr-or" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#ffa657"/></marker>
+    </defs>
+
+    <!-- 学习循环（顶部环） -->
+    <g class="node"><rect x="20" y="30" width="100" height="40" rx="8" fill="#dce8f5" stroke="#58a6ff" stroke-width="1.5"/><text x="70" y="48" text-anchor="middle" font-size="11" font-weight="600" fill="#58a6ff">run 结束</text><text x="70" y="62" text-anchor="middle" font-size="8" fill="#6e7888">评测完成</text></g>
+    <g class="node"><rect x="160" y="30" width="100" height="40" rx="8" fill="#d4f0da" stroke="#7ee787" stroke-width="1.5"/><text x="210" y="48" text-anchor="middle" font-size="11" font-weight="600" fill="#7ee787">DIAGNOSE</text><text x="210" y="62" text-anchor="middle" font-size="8" fill="#6e7888">诊断结果</text></g>
+    <g class="node"><rect x="300" y="30" width="100" height="40" rx="8" fill="#e8d8f5" stroke="#d2a8ff" stroke-width="1.5"/><text x="350" y="48" text-anchor="middle" font-size="11" font-weight="600" fill="#d2a8ff">学习记录</text><text x="350" y="62" text-anchor="middle" font-size="8" fill="#6e7888">写入记忆</text></g>
+    <g class="node"><rect x="440" y="30" width="100" height="40" rx="8" fill="#f5f0d0" stroke="#e3b341" stroke-width="1.5"/><text x="490" y="48" text-anchor="middle" font-size="11" font-weight="600" fill="#e3b341">调整期望</text><text x="490" y="62" text-anchor="middle" font-size="8" fill="#6e7888">自适应阈值</text></g>
+    <g class="node"><rect x="580" y="30" width="100" height="40" rx="8" fill="#d4ecd8" stroke="#ffa657" stroke-width="1.5"/><text x="630" y="48" text-anchor="middle" font-size="11" font-weight="600" fill="#ffa657">下次 run</text><text x="630" y="62" text-anchor="middle" font-size="8" fill="#6e7888">更懂数据</text></g>
+
+    <!-- 循环箭头 -->
+    <line x1="120" y1="50" x2="158" y2="50" class="edge" marker-end="url(#ml-arr)"/>
+    <line x1="260" y1="50" x2="298" y2="50" class="edge" marker-end="url(#ml-arr)"/>
+    <line x1="400" y1="50" x2="438" y2="50" class="edge" marker-end="url(#ml-arr)"/>
+    <line x1="540" y1="50" x2="578" y2="50" class="edge" marker-end="url(#ml-arr)"/>
+    <!-- 反馈回环：下次run → run结束 -->
+    <path d="M 680 50 L 720 50 L 720 110 L 70 110 L 70 72" class="edge-loop" marker-end="url(#ml-arr-or)"/>
+    <text x="400" y="105" text-anchor="middle" font-size="10" font-weight="600" fill="#ffa657" font-family="sans-serif">🔄 跨 run 学习闭环：每轮 run 都比上一轮更懂自己的数据</text>
+
+    <!-- 持久化层（底部） -->
+    <rect x="20" y="140" width="840" height="160" rx="12" fill="rgba(34,197,94,.05)" stroke="#7ee787" stroke-width="1.5" stroke-dasharray="6 3"/>
+    <text x="440" y="162" text-anchor="middle" font-size="12" font-weight="700" fill="#16a34a" font-family="sans-serif">📦 持久化层：跨 run 记忆与全局账本</text>
+
+    <!-- Registry -->
+    <g class="node"><rect x="50" y="180" width="350" height="100" rx="10" fill="#d4ecd8" stroke="#7ee787" stroke-width="2"/><text x="225" y="202" text-anchor="middle" font-size="13" font-weight="700" fill="#7ee787">registry.json — 全局状态账本</text><text x="225" y="222" text-anchor="middle" font-size="10" fill="#6e7888" font-family="sans-serif">运行索引 · 主题画像 · 版本账本</text><text x="225" y="240" text-anchor="middle" font-size="9" fill="#6e7888" font-family="sans-serif">原子写入（temp + rename）保证一致性</text><text x="225" y="260" text-anchor="middle" font-size="9" fill="#16a34a" font-family="sans-serif">→ 全程持久化，崩溃可恢复</text></g>
+
+    <!-- Memory 3 files -->
+    <g class="node"><rect x="430" y="180" width="180" height="46" rx="8" fill="#e8d8f5" stroke="#d2a8ff" stroke-width="1.5"/><text x="520" y="198" text-anchor="middle" font-size="11" font-weight="600" fill="#d2a8ff">topic_targets.jsonl</text><text x="520" y="214" text-anchor="middle" font-size="9" fill="#6e7888">各主题自定义阈值</text></g>
+    <g class="node"><rect x="430" y="232" width="180" height="46" rx="8" fill="#e8d8f5" stroke="#d2a8ff" stroke-width="1.5"/><text x="520" y="250" text-anchor="middle" font-size="11" font-weight="600" fill="#d2a8ff">improvement_history.jsonl</text><text x="520" y="266" text-anchor="middle" font-size="9" fill="#6e7888">行动成败记录</text></g>
+    <g class="node"><rect x="630" y="180" width="180" height="46" rx="8" fill="#e8d8f5" stroke="#d2a8ff" stroke-width="1.5"/><text x="720" y="198" text-anchor="middle" font-size="11" font-weight="600" fill="#d2a8ff">merge_decisions.jsonl</text><text x="720" y="214" text-anchor="middle" font-size="9" fill="#6e7888">合并门控判决</text></g>
+
+    <!-- 自适应规则示例 -->
+    <g class="node"><rect x="630" y="232" width="180" height="46" rx="8" fill="#f2ead4" stroke="#ffa657" stroke-width="1.5"/><text x="720" y="248" text-anchor="middle" font-size="10" font-weight="600" fill="#ffa657">⚡ 自适应规则</text><text x="720" y="264" text-anchor="middle" font-size="8" fill="#6e7888">连续3次 fetch_more 失败</text><text x="720" y="274" text-anchor="middle" font-size="8" fill="#ffa657">→ min_count 下调至 80%</text></g>
+
+    <!-- 学习记录 → 持久化层 -->
+    <path d="M 350 72 L 350 100 L 225 140" stroke="#d2a8ff" stroke-width="1.5" fill="none" stroke-dasharray="4 2" marker-end="url(#ml-arr-pp)" opacity=".5"/>
+    <path d="M 490 72 L 490 100 L 520 140" stroke="#e3b341" stroke-width="1.5" fill="none" stroke-dasharray="4 2" marker-end="url(#ml-arr)" opacity=".5"/>
+  </svg>
+</div>
+
+<div class="sep"></div>
+<!-- ============================================================ -->
+<!-- S4: RELATIONSHIP BETWEEN AUDITOR & DATASET MANAGER -->
+<!-- ============================================================ -->
+<h2 class="sec" id="s4"><span class="n">04</span>评测 Agent 与数据集 Agent 的关系</h2>
+<p class="lead">Auditor（单次 run 评测）和 DatasetManager（跨 run 管理）并非独立运行，而是通过 Orchestrator 编排器与统一账本形成<strong>闭环数据飞轮</strong>。下方分层图展示二者的协作全貌：<span class="hl">Auditor 在内层</span>负责把单批数据评准，<span class="hl-g">DatasetManager 在外层</span>负责诊断数据集健康并回调 Auditor 补全缺口。</p>
+
+<div class="svg-wrap" style="position:relative">
+  <svg viewBox="0 0 960 410" width="960" height="410" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <marker id="rel-arr" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#6e7888"/></marker>
+      <marker id="rel-arr-gn" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#7ee787"/></marker>
+      <marker id="rel-arr-pp" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#d2a8ff"/></marker>
+      <marker id="rel-arr-or" viewBox="0 0 10 7" refX="10" refY="3.5" markerWidth="10" markerHeight="7" orient="auto"><polygon points="0 0,10 3.5,0 7" fill="#ffa657"/></marker>
+    </defs>
+
+    <!-- 外层：DatasetManager -->
+    <rect x="15" y="15" width="930" height="385" rx="14" fill="none" stroke="#7ee787" stroke-width="2" stroke-dasharray="8 4" opacity=".4"/>
+    <text x="35" y="42" font-size="14" font-weight="700" fill="#16a34a" font-family="sans-serif">DatasetManager（外层 · 跨 run 数据集管理）</text>
+
+    <!-- DM 阶段（紧凑横向） -->
+    <g class="node"><rect x="35" y="60" width="90" height="38" rx="8" fill="#d4efe0" stroke="#7ee787"/><text x="80" y="84" text-anchor="middle" font-size="11" font-weight="600">SCAN</text></g>
+    <g class="node"><rect x="135" y="60" width="100" height="38" rx="8" fill="#d4efe0" stroke="#7ee787"/><text x="185" y="84" text-anchor="middle" font-size="11" font-weight="600">CLUSTER</text></g>
+    <g class="node"><rect x="245" y="60" width="105" height="38" rx="8" fill="#d4efe0" stroke="#7ee787"/><text x="298" y="84" text-anchor="middle" font-size="11" font-weight="600">DIAGNOSE</text></g>
+    <g class="node"><rect x="360" y="60" width="90" height="38" rx="8" fill="#f5f0d0" stroke="#e3b341"/><text x="405" y="84" text-anchor="middle" font-size="11" font-weight="600">PLAN</text></g>
+    <g class="node"><rect x="460" y="60" width="100" height="38" rx="8" fill="#d4ecd8" stroke="#ffa657"/><text x="510" y="84" text-anchor="middle" font-size="11" font-weight="600">ACQUIRE</text></g>
+    <g class="node"><rect x="570" y="60" width="90" height="38" rx="8" fill="#dce8f5" stroke="#58a6ff"/><text x="615" y="84" text-anchor="middle" font-size="11" font-weight="600">MERGE</text></g>
+    <g class="node"><rect x="670" y="60" width="90" height="38" rx="8" fill="#e8dce5" stroke="#f85149"/><text x="715" y="84" text-anchor="middle" font-size="11" font-weight="600">VERIFY</text></g>
+
+    <!-- DM 阶段连线 -->
+    <line x1="125" y1="79" x2="133" y2="79" stroke="#7ee787" stroke-width="1.5" marker-end="url(#rel-arr-gn)"/>
+    <line x1="235" y1="79" x2="243" y2="79" stroke="#7ee787" stroke-width="1.5" marker-end="url(#rel-arr-gn)"/>
+    <line x1="350" y1="79" x2="358" y2="79" class="edge" marker-end="url(#rel-arr)"/>
+    <line x1="450" y1="79" x2="458" y2="79" class="edge" marker-end="url(#rel-arr)"/>
+    <line x1="560" y1="79" x2="568" y2="79" class="edge" marker-end="url(#rel-arr)"/>
+    <line x1="660" y1="79" x2="668" y2="79" class="edge" marker-end="url(#rel-arr)"/>
+
+    <!-- 反馈回环 -->
+    <path d="M 510 60 L 510 12 L 80 12 L 80 58" class="edge-loop" marker-end="url(#rel-arr-or)"/>
+    <text x="295" y="22" text-anchor="middle" font-size="10" font-weight="600" fill="#ffa657" font-family="sans-serif">🔄 re-SCAN：采集后重新发现</text>
+
+    <!-- 内层：Orchestrator + Auditor -->
+    <rect x="125" y="130" width="710" height="130" rx="12" fill="rgba(59,130,246,.06)" stroke="#58a6ff" stroke-width="1.5"/>
+    <text x="140" y="152" font-size="12" font-weight="700" fill="#58a6ff" font-family="sans-serif">Orchestrator（内层 · 单次 run 编排 · 被 ACQUIRE 回调）</text>
+
+    <!-- Fetch → Steps -->
+    <g class="node"><rect x="140" y="170" width="80" height="36" rx="8" fill="#dce8f5" stroke="#58a6ff"/><text x="180" y="193" text-anchor="middle" font-size="11" font-weight="600">取数</text></g>
+    <g class="node"><rect x="235" y="170" width="60" height="36" rx="8" fill="#c8e8ce" stroke="#7ee787"/><text x="265" y="193" text-anchor="middle" font-size="11" font-weight="600">Step1</text></g>
+    <g class="node"><rect x="305" y="170" width="60" height="36" rx="8" fill="#c8e8ce" stroke="#7ee787"/><text x="335" y="193" text-anchor="middle" font-size="11" font-weight="600">Step2</text></g>
+    <g class="node"><rect x="380" y="165" width="110" height="46" rx="10" fill="#e8d8f5" stroke="#d2a8ff" stroke-width="2"/><text x="435" y="185" text-anchor="middle" font-size="11" font-weight="700" fill="#d2a8ff">Step3 ★</text><text x="435" y="200" text-anchor="middle" font-size="8" fill="#d2a8ff">自适应循环</text></g>
+    <g class="node"><rect x="505" y="170" width="60" height="36" rx="8" fill="#c8e8ce" stroke="#7ee787"/><text x="535" y="193" text-anchor="middle" font-size="11" font-weight="600">Step4</text></g>
+    <g class="node"><rect x="575" y="170" width="60" height="36" rx="8" fill="#c8e8ce" stroke="#7ee787"/><text x="605" y="193" text-anchor="middle" font-size="11" font-weight="600">Step5</text></g>
+    <g class="node"><rect x="650" y="170" width="80" height="36" rx="8" fill="#f2ead4" stroke="#ffa657"/><text x="690" y="193" text-anchor="middle" font-size="11" font-weight="600">再生</text></g>
+    <g class="node"><rect x="740" y="170" width="80" height="36" rx="8" fill="#f2ead4" stroke="#ffa657"/><text x="780" y="193" text-anchor="middle" font-size="11" font-weight="600">归档</text></g>
+
+    <!-- 连线 -->
+    <line x1="220" y1="188" x2="233" y2="188" class="edge" marker-end="url(#rel-arr)"/>
+    <line x1="295" y1="188" x2="303" y2="188" class="edge" marker-end="url(#rel-arr)"/>
+    <line x1="365" y1="188" x2="378" y2="188" class="edge" marker-end="url(#rel-arr)"/>
+    <line x1="490" y1="188" x2="503" y2="188" class="edge" marker-end="url(#rel-arr)"/>
+    <line x1="565" y1="188" x2="573" y2="188" class="edge" marker-end="url(#rel-arr)"/>
+    <line x1="635" y1="188" x2="648" y2="188" class="edge" marker-end="url(#rel-arr)"/>
+    <line x1="730" y1="188" x2="738" y2="188" class="edge" marker-end="url(#rel-arr)"/>
+
+    <!-- 产物 -->
+    <g class="node"><rect x="300" y="230" width="250" height="32" rx="8" fill="#d4ecd8" stroke="#7ee787" stroke-width="1.5"/><text x="425" y="251" text-anchor="middle" font-size="11" font-weight="600" fill="#7ee787">run_*/ 评测产物 → SCAN 发现</text></g>
+    <path d="M 425 211 L 425 228" class="edge" stroke="#7ee787" marker-end="url(#rel-arr-gn)"/>
+
+    <!-- DM → Orch 回调 -->
+    <path d="M 510 100 L 510 128" class="edge" stroke-dasharray="6 3" marker-end="url(#rel-arr)"/>
+    <text x="545" y="118" font-size="10" fill="#6e7888" font-family="sans-serif">ACQUIRE 回调</text>
+
+    <!-- 共享基础设施 -->
+    <rect x="120" y="285" width="710" height="110" rx="10" fill="rgba(34,197,94,.06)" stroke="#7ee787" stroke-width="1.5"/>
+    <text x="140" y="308" font-size="12" font-weight="700" fill="#16a34a" font-family="sans-serif">共享基础设施</text>
+
+    <g class="node"><rect x="140" y="320" width="155" height="62" rx="8" fill="#d0e0f2" stroke="#58a6ff"/><text x="218" y="342" text-anchor="middle" font-size="10" font-weight="700" fill="#58a6ff">模型调用层</text><text x="218" y="356" text-anchor="middle" font-size="9" fill="#6e7888">Gemini / Claude 路由</text><text x="218" y="370" text-anchor="middle" font-size="8" fill="#6e7888">text_only 适配</text></g>
+    <g class="node"><rect x="310" y="320" width="155" height="62" rx="8" fill="#c8e8ce" stroke="#7ee787"/><text x="388" y="342" text-anchor="middle" font-size="10" font-weight="700" fill="#7ee787">数据契约</text><text x="388" y="356" text-anchor="middle" font-size="9" fill="#6e7888">StepDecision · manifest</text><text x="388" y="370" text-anchor="middle" font-size="8" fill="#6e7888">ext.audit.stepN</text></g>
+    <g class="node"><rect x="480" y="320" width="155" height="62" rx="8" fill="#c8e8ce" stroke="#7ee787"/><text x="558" y="342" text-anchor="middle" font-size="10" font-weight="700" fill="#7ee787">Registry 账本</text><text x="558" y="356" text-anchor="middle" font-size="9" fill="#6e7888">运行索引 · 主题画像</text><text x="558" y="370" text-anchor="middle" font-size="8" fill="#6e7888">版本账本 · 原子写入</text></g>
+    <g class="node"><rect x="650" y="320" width="170" height="62" rx="8" fill="#e8d8f5" stroke="#d2a8ff"/><text x="735" y="342" text-anchor="middle" font-size="10" font-weight="700" fill="#d2a8ff">进化式记忆</text><text x="735" y="356" text-anchor="middle" font-size="9" fill="#6e7888">fast_track / pitfalls</text><text x="735" y="370" text-anchor="middle" font-size="8" fill="#6e7888">topic_targets / history</text></g>
+  </svg>
+
+</div>
+
+<h3>协作的三条主线</h3>
+<div class="three-col">
+  <div class="card card-g">
+    <div class="ct">① 产出 → 消费</div>
+    <p>Auditor 每次 run 产出 <code>run_*/</code>（含 extreme_good / extreme_bad + manifest.json）。DatasetManager 的 SCAN 阶段发现这些产物，CLUSTER 聚类、DIAGNOSE 诊断、MERGE 合并到 <code>master_curated/</code> 主数据集。</p>
+  </div>
+  <div class="card card-o">
+    <div class="ct">② 诊断 → 回调</div>
+    <p>当 DIAGNOSE 发现某主题 underserved/stale/imbalanced，PLAN 生成改善计划，ACQUIRE <strong>回调 Orchestrator</strong> 触发新一轮 Fetch→Auditor→Regen。Auditor 是 DatasetManager 的"采集手臂"。</p>
+  </div>
+  <div class="card card-p">
+    <div class="ct">③ 共享 → 进化</div>
+    <p>二者共用模型调用层、数据契约、Registry 账本。各自有独立的进化式记忆：Auditor 积累评测模式，DatasetManager 积累管理经验——<strong>整个系统越用越聪明</strong>。</p>
+  </div>
+</div>
+
+<div class="card card-p">
+  <div class="ct">🎯 一句话理解二者关系</div>
+  <p style="font-size:1.05em;text-align:center;padding:8px 0;margin:0">Auditor 负责<strong>"把每批数据评准"</strong>（内层单次循环），DatasetManager 负责<strong>"把数据集管好、补全、进化"</strong>（外层跨 run 循环）。后者诊断出缺口后回调前者采集——<span class="hl-p">形成自我驱动的数据飞轮</span>。</p>
+</div>
+
+<div class="sep"></div>
+
+<!-- ============================================================ -->
+<!-- S5: SUMMARY -->
+<!-- ============================================================ -->
+<h2 class="sec" id="s5"><span class="n">05</span>总结</h2>
+<p class="lead">Judge Agent 用一套统一的设计范式，把"非确定性的 LLM 判断"安放在"确定性的流程骨架"之上，再叠加"跨 run 的进化式记忆"，让整个系统在成本可控的前提下持续自我提升。</p>
+
+<h3>架构总图</h3>
+<div class="svg-wrap">
+  <svg viewBox="0 0 900 420" width="900" height="420" xmlns="http://www.w3.org/2000/svg">
+    <!-- Layer 1: Skeleton -->
+    <rect x="20" y="15" width="860" height="150" rx="14" fill="rgba(59,130,246,.06)" stroke="#58a6ff" stroke-width="2"/>
+    <text x="40" y="38" font-size="13" font-weight="800" fill="#58a6ff" font-family="sans-serif">确定性骨架层 · 控制流硬编码、可预测、幂等可重入</text>
+
+    <rect x="40" y="52" width="390" height="98" rx="10" fill="#d0e0f2" stroke="#58a6ff" stroke-width="1"/>
+    <text x="50" y="72" font-size="11" font-weight="700" fill="#58a6ff" font-family="sans-serif">Auditor / Orchestrator · 单次 run 编排</text>
+    <text x="50" y="88" font-size="9" fill="#6e7888" font-family="sans-serif">五步漏斗收敛 · 每步只减不增</text>
+    <text x="50" y="103" font-size="9" fill="#6e7888" font-family="sans-serif">Checkpoint 断点续跑 · 纯文件系统</text>
+    <text x="50" y="118" font-size="9" fill="#6e7888" font-family="sans-serif">Streaming 流式 · 线程+轮询+增量触发</text>
+    <text x="50" y="133" font-size="9" fill="#6e7888" font-family="sans-serif">双模式：串行求稳 / 流式求快</text>
+
+    <rect x="450" y="52" width="400" height="98" rx="10" fill="#c8e8ce" stroke="#7ee787" stroke-width="1"/>
+    <text x="460" y="72" font-size="11" font-weight="700" fill="#16a34a" font-family="sans-serif">DatasetManager · 跨 run 状态机</text>
+    <text x="460" y="88" font-size="9" fill="#6e7888" font-family="sans-serif">7-phase 幂等：SCAN→...→VERIFY</text>
+    <text x="460" y="103" font-size="9" fill="#6e7888" font-family="sans-serif">阶段退出条件：每 phase 返回 bool</text>
+    <text x="460" y="118" font-size="9" fill="#6e7888" font-family="sans-serif">Registry 持久化：索引+画像+账本</text>
+    <text x="460" y="133" font-size="9" fill="#6e7888" font-family="sans-serif">Post-run Learning：自适应阈值</text>
+
+    <!-- Layer 2: Loop -->
+    <rect x="20" y="180" width="860" height="140" rx="14" fill="rgba(168,85,247,.06)" stroke="#d2a8ff" stroke-width="2"/>
+    <text x="40" y="203" font-size="13" font-weight="800" fill="#7c3aed" font-family="sans-serif">自适应循环层 · LLM 在骨架指定位置做内容判断、跨 run 积累经验</text>
+
+    <rect x="40" y="217" width="270" height="86" rx="10" fill="#e6daf2" stroke="#d2a8ff" stroke-width="1"/>
+    <text x="55" y="237" font-size="11" font-weight="700" fill="#7c3aed" font-family="sans-serif">Step 3 自适应评估循环</text>
+    <text x="55" y="253" font-size="9" fill="#6e7888" font-family="sans-serif">4 策略路由 · 理解/评分分离</text>
+    <text x="55" y="268" font-size="9" fill="#6e7888" font-family="sans-serif">Observer→Dispatcher→Skill→Merger</text>
+    <text x="55" y="283" font-size="9" fill="#6e7888" font-family="sans-serif">Dispatcher 可动态生成新评估维度</text>
+    <text x="55" y="298" font-size="9" fill="#6e7888" font-family="sans-serif">fast_track 记忆 → 0 LLM short-way</text>
+
+    <rect x="325" y="217" width="260" height="86" rx="10" fill="#e6daf2" stroke="#d2a8ff" stroke-width="1"/>
+    <text x="340" y="237" font-size="11" font-weight="700" fill="#7c3aed" font-family="sans-serif">进化式记忆循环（跨 run）</text>
+    <text x="340" y="253" font-size="9" fill="#6e7888" font-family="sans-serif">Decay→Prune→Promote→Consolidate</text>
+    <text x="340" y="268" font-size="9" fill="#6e7888" font-family="sans-serif">Budget-Aware 注入（500 tok）</text>
+    <text x="340" y="283" font-size="9" fill="#6e7888" font-family="sans-serif">pitfalls 自动学习 → 注入下次</text>
+    <text x="340" y="298" font-size="9" fill="#6e7888" font-family="sans-serif">复利效应：越用越快越准</text>
+
+    <rect x="600" y="217" width="250" height="86" rx="10" fill="#e6daf2" stroke="#d2a8ff" stroke-width="1"/>
+    <text x="615" y="237" font-size="11" font-weight="700" fill="#7c3aed" font-family="sans-serif">数据集反馈循环（跨 run）</text>
+    <text x="615" y="253" font-size="9" fill="#6e7888" font-family="sans-serif">Diagnose→Plan→Acquire→re-SCAN</text>
+    <text x="615" y="268" font-size="9" fill="#6e7888" font-family="sans-serif">回调 Auditor 补全数据缺口</text>
+    <text x="615" y="283" font-size="9" fill="#6e7888" font-family="sans-serif">自适应：连续失败下调阈值</text>
+    <text x="615" y="298" font-size="9" fill="#6e7888" font-family="sans-serif">数据集健康持续改善</text>
+
+    <!-- Layer 3: Infra -->
+    <rect x="20" y="335" width="860" height="70" rx="14" fill="rgba(34,197,94,.06)" stroke="#7ee787" stroke-width="2"/>
+    <text x="40" y="358" font-size="13" font-weight="800" fill="#16a34a" font-family="sans-serif">基础设施层 · 两大 Agent 共享的公共底座</text>
+    <text x="40" y="380" font-size="10" fill="#6e7888" font-family="sans-serif">模型路由（Gemini/OpenAI-Compat + text_only）· StepDecision 数据契约 · manifest.json 接口 · Registry 账本 · Retry+逐级降级 · Atomic Write（temp+rename）</text>
+    <text x="40" y="395" font-size="10" fill="#6e7888" font-family="sans-serif">分层成本：Tier 0 规则（零成本）→ Tier 1 Flash（~20%）→ Tier 2 Claude（~10%）</text>
+  </svg>
+</div>
+
+<div class="two-col">
+  <div class="card">
+    <div class="ct">🏗️ 确定性骨架精华</div>
+    <ul class="clean">
+      <li><strong>控制流硬编码</strong>：流程路径可预测</li>
+      <li><strong>幂等可重入</strong>：崩溃后从 checkpoint 恢复</li>
+      <li><strong>契约驱动</strong>：StepDecision / manifest 松耦合</li>
+      <li><strong>漏斗收敛</strong>：数据量递减，单样本成本递增</li>
+      <li><strong>阶段退出条件</strong>：自主决定是否继续</li>
+    </ul>
+  </div>
+  <div class="card card-g">
+    <div class="ct">🔄 自适应循环精华</div>
+    <ul class="clean">
+      <li><strong>理解/评分分离</strong>：贵模型理解，便宜模型打分</li>
+      <li><strong>自适应深度</strong>：4 策略路由，简单 case 不浪费</li>
+      <li><strong>进化式记忆</strong>：decay→prune→promote</li>
+      <li><strong>自我扩展</strong>：可动态生成新评估维度</li>
+      <li><strong>反馈闭环</strong>：诊断→规划→采集→再诊断</li>
+    </ul>
+  </div>
+</div>
+
+<div class="card card-p" style="margin-top:24px">
+  <div class="ct" style="text-align:center;font-size:1.15em">🎯 一句话总结</div>
+  <p style="font-size:1.1em;text-align:center;padding:12px 0;margin:0">
+    用<strong>确定性的流程骨架</strong>编排非确定性的 LLM 调用，<br>
+    用<strong>自适应的评估循环</strong>平衡精度与成本，<br>
+    用<strong>进化式的跨 run 记忆</strong>让系统越用越聪明。
+  </p>
+</div>
+
+</div><!-- .wrap -->
+
+<div class="footer">
+  Judge Agent Architecture · 2026-06-30 · 多模态实时对话质量评测与数据回流系统
+</div>
+
+<!-- ============================================================ -->
+<!-- JAVASCRIPT: Interactivity -->
+<!-- ============================================================ -->
+<script>
+// ---- Tooltip system ----
+document.querySelectorAll('.node[data-tip]').forEach(node => {
+  const tipId = node.getAttribute('data-tip');
+  const tip = document.getElementById(tipId);
+  if (!tip) return;
+  node.addEventListener('mouseenter', e => {
+    const rect = node.getBoundingClientRect();
+    const wrap = node.closest('.svg-wrap').getBoundingClientRect();
+    let left = rect.left - wrap.left + rect.width / 2 - 160;
+    if (left < 0) left = 4;
+    if (left + 340 > wrap.width) left = wrap.width - 344;
+    tip.style.left = left + 'px';
+    tip.style.top = (rect.bottom - wrap.top + 8) + 'px';
+    tip.classList.add('show');
+  });
+  node.addEventListener('mouseleave', () => { tip.classList.remove('show'); });
+});
+
+// ---- Detail panel toggle ----
+function toggleDetail(id) {
+  const panel = document.getElementById(id);
+  if (!panel) return;
+  panel.classList.toggle('open');
+}
+
+// ---- Phase switcher for ReAct ----
+function showPhase(idx) {
+  document.querySelectorAll('#react-pills .pill').forEach((p, i) => {
+    p.classList.toggle('active', i === idx);
+  });
+  for (let i = 0; i < 6; i++) {
+    const el = document.getElementById('phase-' + i);
+    if (el) el.style.display = (i === idx) ? 'block' : 'none';
+  }
+  ['ph0','ph1','ph2','ph3','ph4','ph5'].forEach((id, i) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const rect = el.querySelector('rect');
+    if (rect) {
+      if (i === idx) {
+        rect.style.filter = 'brightness(1.4) drop-shadow(0 0 12px rgba(88,166,255,.5))';
+        rect.style.strokeWidth = '3';
+      } else {
+        rect.style.filter = '';
+        rect.style.strokeWidth = '';
+      }
+    }
+  });
+}
+
+// ---- Animate edges on scroll ----
+const observer = new IntersectionObserver(entries => {
+  entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.querySelectorAll('.edge-anim').forEach(e => { e.style.animationPlayState = 'running'; });
+    }
+  });
+}, { threshold: 0.3 });
+document.querySelectorAll('.svg-wrap').forEach(wrap => { observer.observe(wrap); });
+
+// ---- Smooth scroll for TOC ----
+document.querySelectorAll('nav.toc a').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    const target = document.querySelector(a.getAttribute('href'));
+    if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+});
+</script>
+
+</body>
+</html>
